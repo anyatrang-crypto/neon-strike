@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Strike</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cyan:#00f0ff;--magenta:#ff00cc;--gold:#f0b400;--purple:#cc44ff;--red:#ff2244;
+  --bg:#0a0a1a;--card:#12122a;--text:#e0e0f0;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Orbitron',sans-serif;color:var(--text)}
+
+/* === NEON GRID BACKGROUND === */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(rgba(0,240,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,240,255,.03) 1px,transparent 1px);
+  background-size:60px 60px;
+  animation:gridMove 8s linear infinite;
+}
+@keyframes gridMove{to{background-position:60px 60px}}
+
+/* === SCREENS === */
+.screen{display:none;position:absolute;inset:0;z-index:1;flex-direction:column;align-items:center;justify-content:center}
+.screen.active{display:flex}
+
+/* === MASCOT === */
+.mascot{position:relative;width:120px;height:120px;margin-bottom:16px}
+.mascot-head{
+  width:100px;height:90px;background:radial-gradient(ellipse at 50% 40%,#1a1a3a,#0d0d20);
+  border:2px solid var(--cyan);border-radius:50% 50% 45% 45%;position:absolute;top:10px;left:10px;
+  box-shadow:0 0 20px rgba(0,240,255,.4),inset 0 0 15px rgba(0,240,255,.1);
+}
+.mascot-eye{
+  width:18px;height:24px;background:var(--cyan);border-radius:50%;position:absolute;top:30px;
+  box-shadow:0 0 12px var(--cyan),0 0 25px rgba(0,240,255,.5);
+  animation:eyePulse 2s ease-in-out infinite;
+}
+.mascot-eye.left{left:22px}.mascot-eye.right{right:22px}
+@keyframes eyePulse{0%,100%{opacity:1;transform:scaleY(1)}50%{opacity:.7;transform:scaleY(.9)}}
+.mascot-mouth{
+  width:30px;height:8px;border:2px solid var(--magenta);border-top:none;border-radius:0 0 15px 15px;
+  position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+  box-shadow:0 0 8px rgba(255,0,204,.4);
+}
+.mascot-antenna{
+  width:2px;height:20px;background:var(--cyan);position:absolute;top:0;left:50%;transform:translateX(-50%);
+  box-shadow:0 0 6px var(--cyan);
+}
+.mascot-antenna::after{
+  content:'';width:8px;height:8px;background:var(--magenta);border-radius:50%;
+  position:absolute;top:-6px;left:-3px;box-shadow:0 0 10px var(--magenta);
+  animation:antennaBlink 1.5s ease-in-out infinite;
+}
+@keyframes antennaBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.7)}}
+.mascot-ear{
+  width:14px;height:22px;border:2px solid var(--purple);border-radius:50%;position:absolute;top:25px;
+  box-shadow:0 0 8px rgba(204,68,255,.3);background:rgba(204,68,255,.05);
+}
+.mascot-ear.left{left:0;transform:rotate(-15deg)}.mascot-ear.right{right:0;transform:rotate(15deg)}
+
+/* === MENU === */
+#menu{gap:10px}
+.title-small{font-size:14px;letter-spacing:8px;text-transform:uppercase;color:var(--cyan);text-shadow:0 0 10px rgba(0,240,255,.5)}
+.title-big{font-size:52px;font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 20px rgba(0,240,255,.4),0 0 40px rgba(255,0,204,.2);margin-bottom:8px}
+.best-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 18px;border-radius:20px;
+  background:rgba(240,180,0,.1);border:1px solid var(--gold);color:var(--gold);font-size:13px;font-weight:600;
+  box-shadow:0 0 12px rgba(240,180,0,.2);margin-bottom:20px;
+}
+.diff-label{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#888;margin-bottom:10px}
+.diff-row{display:flex;gap:12px;margin-bottom:24px}
+.diff-card{
+  width:130px;padding:18px 12px;border-radius:14px;background:var(--card);border:2px solid #2a2a4a;
+  cursor:pointer;text-align:center;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.diff-card:hover{border-color:#4a4a6a;transform:translateY(-2px)}
+.diff-card.selected{border-color:var(--magenta);box-shadow:0 0 20px rgba(255,0,204,.3);background:#1a1230}
+.diff-icon{font-size:28px}
+.diff-name{font-size:14px;font-weight:700;color:#fff}
+.diff-desc{font-size:10px;color:#888;letter-spacing:1px}
+.play-btn{
+  padding:14px 60px;border-radius:30px;border:2px solid var(--cyan);background:rgba(0,240,255,.1);
+  color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:18px;font-weight:700;cursor:pointer;
+  letter-spacing:3px;box-shadow:0 0 20px rgba(0,240,255,.3);transition:all .2s;
+}
+.play-btn:hover{background:rgba(0,240,255,.2);transform:scale(1.05);box-shadow:0 0 30px rgba(0,240,255,.5)}
+.sub-text{font-size:10px;color:#555;margin-top:10px;letter-spacing:1px}
+
+/* === GAME HUD === */
+#game{position:absolute}
+.hud{position:absolute;top:0;left:0;right:0;padding:16px 24px;display:flex;justify-content:space-between;align-items:flex-start;z-index:10;pointer-events:none}
+.hud-left{display:flex;align-items:center;gap:10px}
+.hud-score-icon{font-size:22px;color:var(--gold);filter:drop-shadow(0 0 6px rgba(240,180,0,.5))}
+.hud-score{font-size:28px;font-weight:800;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.3)}
+.hud-center{display:flex;flex-direction:column;align-items:center;gap:4px}
+.hud-timer{
+  font-size:32px;font-weight:800;color:var(--cyan);text-shadow:0 0 15px rgba(0,240,255,.5);
+  transition:color .3s;
+}
+.hud-timer.danger{color:var(--red);text-shadow:0 0 15px rgba(255,34,68,.5);animation:timerPulse .5s ease-in-out infinite}
+@keyframes timerPulse{50%{transform:scale(1.1)}}
+.hud-right{display:flex;flex-direction:column;align-items:center;min-width:80px}
+.combo-badge{
+  display:none;padding:6px 18px;border-radius:20px;border:2px solid var(--magenta);
+  background:rgba(255,0,204,.1);box-shadow:0 0 15px rgba(255,0,204,.3);
+  font-size:24px;font-weight:800;color:#fff;text-align:center;
+  transition:all .15s;
+}
+.combo-badge.visible{display:block}
+.combo-badge.flash{animation:comboFlash .3s ease-out}
+@keyframes comboFlash{0%{transform:scale(1.4);box-shadow:0 0 30px rgba(255,0,204,.6)}100%{transform:scale(1);box-shadow:0 0 15px rgba(255,0,204,.3)}}
+.hype-label{
+  display:none;font-size:10px;font-weight:700;letter-spacing:2px;color:#ff6b4a;margin-top:4px;
+  text-shadow:0 0 8px rgba(255,107,74,.5);
+}
+.hype-label.visible{display:block}
+
+/* === ARENA === */
+.arena{position:absolute;inset:0;overflow:hidden;cursor:crosshair}
+
+/* === ALIEN TARGETS === */
+.alien{
+  position:absolute;cursor:pointer;z-index:5;
+  transform:scale(0);animation:alienSpawn .2s ease-out forwards;
+}
+@keyframes alienSpawn{to{transform:scale(1)}}
+.alien.popped{animation:alienPop .3s ease-out forwards !important}
+@keyframes alienPop{
+  0%{transform:scale(1);opacity:1}
+  40%{transform:scale(1.4);opacity:.8}
+  100%{transform:scale(0.2);opacity:0}
+}
+
+/* Alien body structure */
+.alien-body{position:relative;width:100%;height:100%}
+.alien-head{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  border-radius:50% 50% 45% 45%;
+  background:radial-gradient(ellipse at 45% 35%,var(--alien-light),var(--alien-dark));
+  border:2px solid var(--alien-color);
+  box-shadow:0 0 12px var(--alien-color),0 0 25px var(--alien-glow);
+}
+.alien-antenna{
+  position:absolute;top:0;width:2px;background:var(--alien-color);
+  box-shadow:0 0 4px var(--alien-color);
+}
+.alien-antenna.l{left:35%;transform:rotate(-12deg);transform-origin:bottom center}
+.alien-antenna.r{right:35%;transform:rotate(12deg);transform-origin:bottom center}
+.alien-antenna::after{
+  content:'';position:absolute;top:-4px;left:-3px;width:8px;height:8px;
+  background:var(--alien-color);border-radius:50%;
+  box-shadow:0 0 6px var(--alien-color);
+}
+.alien-eye{
+  position:absolute;width:6px;height:7px;background:#fff;border-radius:50%;
+  box-shadow:0 0 4px #fff;
+}
+.alien-eye.l{left:28%}.alien-eye.r{right:28%}
+
+/* Bomb X-eyes */
+.alien.bomb .alien-eye{
+  background:none;width:8px;height:8px;box-shadow:none;
+}
+.alien.bomb .alien-eye::before,
+.alien.bomb .alien-eye::after{
+  content:'';position:absolute;width:8px;height:2px;background:var(--red);
+  top:50%;left:50%;box-shadow:0 0 4px var(--red);
+}
+.alien.bomb .alien-eye::before{transform:translate(-50%,-50%) rotate(45deg)}
+.alien.bomb .alien-eye::after{transform:translate(-50%,-50%) rotate(-45deg)}
+
+/* Alien mouth - small smile */
+.alien-mouth{
+  position:absolute;left:50%;transform:translateX(-50%);
+  border:1.5px solid var(--alien-color);border-top:none;border-radius:0 0 8px 8px;
+  box-shadow:0 0 4px var(--alien-glow);
+}
+
+/* === Standard alien — cyan, 80px === */
+.alien.standard{
+  --alien-color:var(--cyan);--alien-light:#40ffff;--alien-dark:#006a70;
+  --alien-glow:rgba(0,240,255,.35);
+  width:80px;height:100px;
+  animation:alienSpawn .2s ease-out forwards,wobbleSlow 1.6s ease-in-out infinite;
+}
+.alien.standard .alien-head{width:64px;height:58px}
+.alien.standard .alien-antenna{height:22px;top:16px}
+.alien.standard .alien-eye{top:20px;width:10px;height:11px}
+.alien.standard .alien-mouth{bottom:12px;width:18px;height:8px}
+
+/* === Gold alien — yellow, 65px === */
+.alien.gold{
+  --alien-color:var(--gold);--alien-light:#ffe066;--alien-dark:#8a6800;
+  --alien-glow:rgba(240,180,0,.35);
+  width:65px;height:82px;
+  animation:alienSpawn .2s ease-out forwards,wobbleFast .8s ease-in-out infinite;
+}
+.alien.gold .alien-head{width:52px;height:48px}
+.alien.gold .alien-antenna{height:18px;top:14px}
+.alien.gold .alien-eye{top:16px;width:8px;height:9px}
+.alien.gold .alien-mouth{bottom:10px;width:14px;height:6px}
+
+/* === Rare alien — purple, 55px === */
+.alien.rare{
+  --alien-color:var(--purple);--alien-light:#e080ff;--alien-dark:#6a20aa;
+  --alien-glow:rgba(204,68,255,.35);
+  width:55px;height:70px;
+  animation:alienSpawn .2s ease-out forwards,wobbleJitter .3s ease-in-out infinite;
+}
+.alien.rare .alien-head{width:44px;height:40px}
+.alien.rare .alien-antenna{height:14px;top:12px}
+.alien.rare .alien-eye{top:14px;width:7px;height:8px}
+.alien.rare .alien-mouth{bottom:8px;width:12px;height:5px}
+
+/* === Bomb alien — red, 75px, angry === */
+.alien.bomb{
+  --alien-color:var(--red);--alien-light:#ff6666;--alien-dark:#881122;
+  --alien-glow:rgba(255,34,68,.4);
+  width:75px;height:95px;
+  animation:alienSpawn .2s ease-out forwards,bombWarn .6s ease-in-out infinite;
+}
+.alien.bomb .alien-head{width:60px;height:54px;border-color:var(--red)}
+.alien.bomb .alien-antenna{height:20px;top:14px}
+.alien.bomb .alien-eye{top:18px;width:12px;height:12px}
+.alien.bomb .alien-mouth{
+  bottom:10px;width:22px;height:6px;border:none;
+  border-top:2px solid var(--red);border-radius:0;
+  box-shadow:0 0 4px rgba(255,34,68,.4);
+}
+
+/* === Wobble animations === */
+@keyframes wobbleSlow{
+  0%,100%{transform:scale(1) rotate(0deg)}
+  25%{transform:scale(1) rotate(3deg) translateY(-2px)}
+  75%{transform:scale(1) rotate(-3deg) translateY(1px)}
+}
+@keyframes wobbleFast{
+  0%,100%{transform:scale(1) rotate(0deg)}
+  25%{transform:scale(1) rotate(5deg) translateY(-3px)}
+  75%{transform:scale(1) rotate(-5deg) translateY(2px)}
+}
+@keyframes wobbleJitter{
+  0%,100%{transform:scale(1) translate(0,0)}
+  25%{transform:scale(1) translate(2px,-2px) rotate(4deg)}
+  50%{transform:scale(1) translate(-1px,1px) rotate(-3deg)}
+  75%{transform:scale(1) translate(1px,-1px) rotate(2deg)}
+}
+@keyframes bombWarn{
+  0%,100%{transform:scale(1);filter:brightness(1)}
+  50%{transform:scale(1.12);filter:brightness(1.3);box-shadow:0 0 25px var(--red)}
+}
+
+/* === FLOAT TEXT === */
+.float-text{
+  position:absolute;pointer-events:none;font-size:18px;font-weight:800;z-index:20;
+  animation:floatUp .6s ease-out forwards;
+}
+@keyframes floatUp{
+  0%{opacity:1;transform:translateY(0) scale(1)}
+  100%{opacity:0;transform:translateY(-60px) scale(.7)}
+}
+.float-text.plus{color:var(--cyan);text-shadow:0 0 10px rgba(0,240,255,.5)}
+.float-text.gold{color:var(--gold);text-shadow:0 0 10px rgba(240,180,0,.5)}
+.float-text.rare{color:var(--purple);text-shadow:0 0 10px rgba(204,68,255,.5)}
+.float-text.bomb{color:var(--red);text-shadow:0 0 10px rgba(255,34,68,.5);font-size:22px}
+.float-text.miss{color:#ff6666;text-shadow:0 0 8px rgba(255,34,68,.3)}
+
+/* === GAME OVER === */
+#gameover{gap:12px}
+.go-title{font-size:32px;font-weight:900;color:var(--magenta);text-shadow:0 0 20px rgba(255,0,204,.4);margin-bottom:4px}
+.star-row{display:flex;gap:8px;font-size:36px;margin-bottom:4px}
+.star-row .star{opacity:.2;transition:all .3s}.star-row .star.earned{opacity:1;filter:drop-shadow(0 0 8px rgba(240,180,0,.6))}
+.go-score-label{font-size:11px;letter-spacing:3px;color:#888;text-transform:uppercase}
+.go-score{font-size:48px;font-weight:900;color:var(--gold);text-shadow:0 0 20px rgba(240,180,0,.4)}
+.new-best{
+  display:none;padding:4px 16px;border-radius:16px;background:rgba(240,180,0,.15);
+  border:1px solid var(--gold);color:var(--gold);font-size:12px;font-weight:700;
+  box-shadow:0 0 12px rgba(240,180,0,.3);animation:bestPulse 1s ease-in-out infinite;
+}
+.new-best.visible{display:inline-flex}
+@keyframes bestPulse{50%{box-shadow:0 0 25px rgba(240,180,0,.5)}}
+.stats-row{display:flex;gap:24px;margin:8px 0}
+.stat{text-align:center}
+.stat-val{font-size:22px;font-weight:800;color:#fff}
+.stat-label{font-size:9px;letter-spacing:2px;color:#666;margin-top:2px}
+.go-buttons{display:flex;gap:12px;margin-top:8px}
+.btn-play-again{
+  padding:12px 36px;border-radius:24px;border:2px solid var(--cyan);background:rgba(0,240,255,.1);
+  color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;cursor:pointer;
+  letter-spacing:2px;box-shadow:0 0 15px rgba(0,240,255,.3);transition:all .2s;
+}
+.btn-play-again:hover{background:rgba(0,240,255,.2);transform:scale(1.05)}
+.btn-home{
+  padding:12px 36px;border-radius:24px;border:2px solid #444;background:transparent;
+  color:#999;font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;cursor:pointer;
+  letter-spacing:2px;transition:all .2s;
+}
+.btn-home:hover{border-color:#666;color:#ccc;transform:scale(1.05)}
+
+/* === SCREEN TRANSITION === */
+.screen{opacity:0;transition:opacity .3s ease}
+.screen.active{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ===== MENU SCREEN ===== -->
+<div id="menu" class="screen active">
+  <div class="mascot">
+    <div class="mascot-antenna"></div>
+    <div class="mascot-head">
+      <div class="mascot-eye left"></div>
+      <div class="mascot-eye right"></div>
+      <div class="mascot-mouth"></div>
+    </div>
+    <div class="mascot-ear left"></div>
+    <div class="mascot-ear right"></div>
+  </div>
+  <div class="title-small">NEON</div>
+  <div class="title-big">Strike</div>
+  <div class="best-badge" id="bestBadge">⚡ Best: <span id="bestScore">0</span></div>
+  <div class="diff-label">CHOOSE DIFFICULTY</div>
+  <div class="diff-row">
+    <div class="diff-card" data-diff="easy" onclick="selectDifficulty('easy')">
+      <div class="diff-icon">🍃</div>
+      <div class="diff-name">Easy</div>
+      <div class="diff-desc">Chill vibes</div>
+    </div>
+    <div class="diff-card" data-diff="normal" onclick="selectDifficulty('normal')">
+      <div class="diff-icon">⚡</div>
+      <div class="diff-name">Normal</div>
+      <div class="diff-desc">Getting spicy</div>
+    </div>
+    <div class="diff-card selected" data-diff="hard" onclick="selectDifficulty('hard')">
+      <div class="diff-icon">🔥</div>
+      <div class="diff-name">Hard</div>
+      <div class="diff-desc">Total chaos</div>
+    </div>
+  </div>
+  <button class="play-btn" onclick="startGame()">PLAY</button>
+  <div class="sub-text" id="subText">15 seconds · Combo ×10</div>
+</div>
+
+<!-- ===== GAME SCREEN ===== -->
+<div id="game" class="screen">
+  <div class="hud">
+    <div class="hud-left">
+      <span class="hud-score-icon">⭐</span>
+      <span class="hud-score" id="hudScore">0</span>
+    </div>
+    <div class="hud-center">
+      <div class="hud-timer" id="hudTimer">30</div>
+    </div>
+    <div class="hud-right">
+      <div class="combo-badge" id="comboBadge">×1</div>
+      <div class="hype-label" id="hypeLabel">NICE</div>
+    </div>
+  </div>
+  <div class="arena" id="arena"></div>
+</div>
+
+<!-- ===== GAME OVER SCREEN ===== -->
+<div id="gameover" class="screen">
+  <div class="go-title">Time's Up!</div>
+  <div class="star-row" id="starRow">
+    <span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span>
+  </div>
+  <div class="mascot">
+    <div class="mascot-antenna"></div>
+    <div class="mascot-head">
+      <div class="mascot-eye left"></div>
+      <div class="mascot-eye right"></div>
+      <div class="mascot-mouth"></div>
+    </div>
+    <div class="mascot-ear left"></div>
+    <div class="mascot-ear right"></div>
+  </div>
+  <div class="go-score-label">SCORE</div>
+  <div class="go-score" id="goScore">0</div>
+  <div class="new-best" id="newBest">⚡ NEW BEST!</div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-val" id="statHits">0</div><div class="stat-label">HITS</div></div>
+    <div class="stat"><div class="stat-val" id="statMisses">0</div><div class="stat-label">MISSES</div></div>
+    <div class="stat"><div class="stat-val" id="statCombo">0</div><div class="stat-label">MAX COMBO</div></div>
+  </div>
+  <div class="go-buttons">
+    <button class="btn-play-again" onclick="startGame()">▶ Play Again</button>
+    <button class="btn-home" onclick="showScreen('menu')">⌂ Back to Home</button>
+  </div>
+</div>
+
+<script>
+// === CONFIG ===
+const DIFFICULTIES = {
+  easy:   { time: 90, spawnMin: 800,  spawnMax: 1400, linger: 2500, stars: [200, 500, 1000] },
+  normal: { time: 60, spawnMin: 500,  spawnMax: 900,  linger: 1500, stars: [300, 700, 1200] },
+  hard:   { time: 45, spawnMin: 250,  spawnMax: 550,  linger: 800,  stars: [250, 600, 1000] }
+};
+const COMBO_TIERS = [
+  { min: 3,  mult: 2, label: 'NICE' },
+  { min: 5,  mult: 3, label: 'AMAZING' },
+  { min: 7,  mult: 4, label: 'UNBELIEVABLE' },
+  { min: 10, mult: 5, label: 'AWESOME' },
+  { min: 15, mult: 7, label: 'LEGENDARY' }
+];
+
+// === STATE ===
+let difficulty = 'hard';
+let score, combo, maxCombo, hits, misses, timeLeft;
+let gameInterval, spawnTimeout, gameActive;
+
+// === DOM ===
+const $ = id => document.getElementById(id);
+
+// === SCREENS ===
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+  if (id === 'menu') loadBest();
+}
+
+// === DIFFICULTY ===
+function selectDifficulty(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-card').forEach(c => c.classList.toggle('selected', c.dataset.diff === d));
+  const cfg = DIFFICULTIES[d];
+  $('subText').textContent = `${cfg.time} seconds · No lives · Combo ×7`;
+}
+
+// === BEST SCORE ===
+function loadBest() {
+  const best = localStorage.getItem('neonStrike_best_' + difficulty) || 0;
+  $('bestScore').textContent = best;
+}
+function saveBest(s) {
+  const key = 'neonStrike_best_' + difficulty;
+  const prev = parseInt(localStorage.getItem(key) || 0);
+  if (s > prev) { localStorage.setItem(key, s); return true; }
+  return false;
+}
+
+// === COMBO ===
+function getComboTier(c) {
+  let tier = null;
+  for (const t of COMBO_TIERS) { if (c >= t.min) tier = t; }
+  return tier;
+}
+function updateCombo() {
+  const badge = $('comboBadge');
+  const hype = $('hypeLabel');
+  const tier = getComboTier(combo);
+  if (!tier) {
+    badge.classList.remove('visible');
+    hype.classList.remove('visible');
+    return;
+  }
+  const prevText = badge.textContent;
+  badge.textContent = '×' + tier.mult;
+  badge.classList.add('visible');
+  hype.textContent = tier.label;
+  hype.classList.add('visible');
+  if (badge.textContent !== prevText) {
+    badge.classList.remove('flash');
+    void badge.offsetWidth;
+    badge.classList.add('flash');
+  }
+  return tier.mult;
+}
+
+// === RESET COMBO ===
+function resetCombo() {
+  combo = 0;
+  updateCombo();
+}
+
+// === FLOAT TEXT ===
+function floatText(x, y, text, cls) {
+  const el = document.createElement('div');
+  el.className = 'float-text ' + cls;
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  $('arena').appendChild(el);
+  setTimeout(() => el.remove(), 600);
+}
+
+// === TARGETS ===
+function createAlienHTML() {
+  return `<div class="alien-body">
+    <div class="alien-antenna l"></div>
+    <div class="alien-antenna r"></div>
+    <div class="alien-head">
+      <div class="alien-eye l"></div>
+      <div class="alien-eye r"></div>
+      <div class="alien-mouth"></div>
+    </div>
+  </div>`;
+}
+
+function spawnTarget() {
+  if (!gameActive) return;
+  const arena = $('arena');
+  const r = Math.random();
+  let type, points;
+  if (r < 0.12) { type = 'bomb'; points = 0; }
+  else if (r < 0.18) { type = 'rare'; points = 50; }
+  else if (r < 0.30) { type = 'gold'; points = 25; }
+  else { type = 'standard'; points = 10; }
+
+  const el = document.createElement('div');
+  el.className = 'alien ' + type;
+  el.innerHTML = createAlienHTML();
+  el.dataset.type = type;
+  el.dataset.points = points;
+
+  const sizeW = type === 'standard' ? 80 : type === 'bomb' ? 75 : type === 'gold' ? 65 : 55;
+  const sizeH = type === 'standard' ? 100 : type === 'bomb' ? 95 : type === 'gold' ? 82 : 70;
+  const maxX = arena.clientWidth - sizeW - 10;
+  const maxY = arena.clientHeight - sizeH - 10;
+  const x = 10 + Math.random() * Math.max(maxX, 10);
+  const y = 60 + Math.random() * Math.max(maxY - 60, 10);
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+
+  let popped = false;
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    if (!gameActive || popped) return;
+    popped = true;
+
+    if (type === 'bomb') {
+      floatText(x + sizeW / 2, y - 10, 'COMBO RESET!', 'bomb');
+      el.classList.add('popped');
+      setTimeout(() => el.remove(), 300);
+      resetCombo();
+      return;
+    }
+    hits++;
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    const mult = updateCombo() || 1;
+    const gained = points * mult;
+    score += gained;
+    $('hudScore').textContent = score;
+    const cls = type === 'gold' ? 'gold' : type === 'rare' ? 'rare' : 'plus';
+    floatText(x + sizeW / 2, y - 10, '+' + gained, cls);
+    el.classList.add('popped');
+    setTimeout(() => el.remove(), 300);
+  });
+
+  arena.appendChild(el);
+
+  // auto-remove after linger time (miss if not bomb)
+  const cfg = DIFFICULTIES[difficulty];
+  setTimeout(() => {
+    if (el.parentNode && gameActive && !popped) {
+      popped = true;
+      el.classList.add('popped');
+      setTimeout(() => el.remove(), 300);
+      if (type !== 'bomb') {
+        misses++;
+      }
+    }
+  }, cfg.linger);
+
+  scheduleSpawn();
+}
+
+function scheduleSpawn() {
+  if (!gameActive) return;
+  const cfg = DIFFICULTIES[difficulty];
+  const delay = cfg.spawnMin + Math.random() * (cfg.spawnMax - cfg.spawnMin);
+  spawnTimeout = setTimeout(spawnTarget, delay);
+}
+
+// === TIMER ===
+function tick() {
+  timeLeft--;
+  $('hudTimer').textContent = timeLeft;
+  if (timeLeft <= 5) $('hudTimer').classList.add('danger');
+  if (timeLeft <= 0) endGame();
+}
+
+// === START ===
+function startGame() {
+  const cfg = DIFFICULTIES[difficulty];
+  score = 0; combo = 0; maxCombo = 0; hits = 0; misses = 0;
+  timeLeft = cfg.time; gameActive = true;
+
+  $('hudScore').textContent = '0';
+  $('hudTimer').textContent = timeLeft;
+  $('hudTimer').classList.remove('danger');
+  $('comboBadge').classList.remove('visible');
+  $('hypeLabel').classList.remove('visible');
+  $('arena').innerHTML = '';
+  showScreen('game');
+
+  gameInterval = setInterval(tick, 1000);
+  scheduleSpawn();
+}
+
+// === END ===
+function endGame() {
+  gameActive = false;
+  clearInterval(gameInterval);
+  clearTimeout(spawnTimeout);
+  $('arena').innerHTML = '';
+
+  const isNewBest = saveBest(score);
+  $('goScore').textContent = score;
+  $('statHits').textContent = hits;
+  $('statMisses').textContent = misses;
+  $('statCombo').textContent = maxCombo;
+  $('newBest').classList.toggle('visible', isNewBest);
+
+  // Stars
+  const thresholds = DIFFICULTIES[difficulty].stars;
+  const stars = $('starRow').querySelectorAll('.star');
+  stars.forEach((s, i) => s.classList.toggle('earned', score >= thresholds[i]));
+
+  showScreen('gameover');
+}
+
+// === INIT ===
+loadBest();
+selectDifficulty('hard');
+</script>
+</body>
+</html>
